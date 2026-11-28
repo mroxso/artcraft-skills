@@ -9,7 +9,7 @@ Operate CADCraft through its structured automation interface. Preserve the user'
 
 ## Protocol reference
 
-Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-11-25.
+Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-11-28.
 
 Source: [CADCraft control protocol](https://raw.githubusercontent.com/storytold/cadcraft/refs/heads/main/docs/control-protocol.md).
 
@@ -39,6 +39,7 @@ cadcraft-cli mcp --connect 127.0.0.1:PORT
 Reuse a running session when possible and keep TCP on loopback. Every request must carry the session `token` (see the protocol reference); a request without it is refused with `unauthorized`. When the control server starts, the app writes the token to the owner-only file `cadcraft-control-<port>.token` in `$XDG_RUNTIME_DIR` (else `~/.cache`) on Linux and macOS, or `%LOCALAPPDATA%` on Windows, and logs its path at startup. `cadcraft-cli mcp --connect` reads and sends the token automatically; a direct client must read the file and add `"token": "<contents>"` to every line.
 
 - The token file is left behind when the app exits, so its presence does not prove a live server. Confirm the port answers (`ping` replies `"pong"`) and re-read the token after every app restart.
+- Until a connection has carried the correct token, request lines are limited to 64 KiB; a longer line gets an error and the connection is closed. Before sending a large request (a long script, a drawing as base64) on a new connection, send a short authenticated one such as `ping` and wait for its reply. `cadcraft-cli mcp --connect` does this itself.
 - Connect with the literal `127.0.0.1:PORT`, not `localhost`: `localhost` may resolve to `::1`, and the bridge then sends no token.
 
 Use `CADCRAFT_CONFIG_DIR` to point the app at a private, isolated profile for automation (an explicitly empty value disables workspace reads and writes). Do not edit the user's `workspace.json` directly.
