@@ -9,20 +9,21 @@ Operate FigCraft through its structured automation interface. Preserve the user'
 
 ## Protocol reference
 
-Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-11-25.
+Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-12-02.
 
 Source: [FigCraft control protocol](https://raw.githubusercontent.com/storytold/figcraft/refs/heads/main/docs/control-protocol.md). The documentation is distributed under the [bundled MIT license](references/LICENSE-MIT). Relative links inside the snapshot (e.g. `mcp.md`) refer to upstream documentation; resolve those against `https://github.com/storytold/figcraft/blob/main/docs/` when needed. If installed behavior differs, inspect the installed command registry through `engine.commands` rather than inventing parameters.
 
 ## Select the session
 
 - The desktop app serves the control channel on `127.0.0.1` only: `figcraft --control 7979 [file.figcraft|file.svg|image]`. For the user's open file, drive that live window, directly or through the attached MCP server (`figcraft-cli mcp --attach 7979`, see upstream `docs/mcp.md`).
+- The channel is token-authenticated. Each launch writes a random token to `<settings folder>/control/<port>.token` (e.g. `~/.config/FigCraft/control/7979.token`; macOS `~/Library/Application Support/FigCraft`), or `FIGCRAFT_CONTROL_TOKEN` (at least 32 characters) sets it for clients that cannot read the file. The first request on a connection carries it as a top-level `"token"` field; a missing or wrong token ends the connection before anything is queued.
 - The app can show files in several windows. Every method takes an optional `window` id from `window.list` (`0` is the main window); without it, requests go to the window last in front. `engine.execute`, `document.inspect`, `node.get`, and `ui.render` also take an optional `document` (open file id from `doc.list`, or a path) to act on a background tab.
 - The web build exposes the same methods as promises on `window.figcraft` when the page URL carries a `control` query entry.
 - Discover available executables and sessions first. If the required connection or executable is missing, report the concrete prerequisite; this skill does not install FigCraft or register an MCP server.
 
 ## Transport and limits
 
-Requests are newline-delimited JSON, one per line, replies matched by `id`; check `ok`. Requests run on the UI thread at the start of the next frame. A 60 s timeout reply distinguishes a dropped request (never applied) from one already running (will take effect; inspect the document before retrying). A long request such as a big `command.batch` can raise its own wait with `timeoutMs` (up to 600000). A request line is limited to 32 MiB; at most 8 connections and 8 queued requests per queue are accepted. A minimised or covered window still answers state methods but cannot take `ui.screenshot` or `ui.input` until it paints.
+Requests are newline-delimited JSON, one per line, replies matched by `id`; check `ok`. Requests run on the UI thread at the start of the next frame. A 60 s timeout reply distinguishes a dropped request (never applied) from one already running (will take effect; inspect the document before retrying). A long request such as a big `command.batch` can raise its own wait with `timeoutMs` (up to 600000). A request line is limited to 32 MiB, and all connections together hold at most 64 MiB of unanswered request lines; a line past either limit gets an error and closes its connection. The server keeps at most 8 connections; with all 8 open a new client takes the slot of the connection that has waited longest for its client, so long-lived clients (the attached MCP backend) reconnect when closed. Socket reads and writes have a 60 s inactivity timeout. A minimised or covered window still answers state methods but cannot take `ui.screenshot` or `ui.input` until it paints.
 
 ## Inspect, edit, and verify
 

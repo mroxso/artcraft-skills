@@ -9,7 +9,7 @@ Operate FilmCraft through its structured automation interface, using the user's 
 
 ## Protocol reference
 
-Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is an unmodified upstream snapshot downloaded on 2026-11-25.
+Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is an unmodified upstream snapshot downloaded on 2026-12-02.
 
 Source: [FilmCraft control protocol](https://raw.githubusercontent.com/storytold/filmcraft/refs/heads/main/docs/control-protocol.md). The upstream MIT license is included in [references/LICENSE-MIT](references/LICENSE-MIT).
 
@@ -22,8 +22,9 @@ Discover available FilmCraft tools and executables, and reuse an appropriate exi
 Desktop control and bridge examples (adapt executable paths and port):
 
 ```sh
-filmcraft --control 9876
-filmcraft-cli mcp --bridge 127.0.0.1:9876
+export FILMCRAFT_CONTROL_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+filmcraft --control 9886 &
+filmcraft-cli mcp --bridge 127.0.0.1:9886
 ```
 
 Headless MCP:
@@ -34,7 +35,7 @@ filmcraft-cli mcp --project /absolute/path/project.fcproj
 
 Without `--project` or `--demo`, headless MCP starts with an empty project. UI tools require bridge mode. Creating or using this skill does not install FilmCraft or register an MCP server; report the missing executable or connection if unavailable.
 
-The desktop TCP channel is loopback-only and unauthenticated; enable it only while using it. Send UTF-8 JSON objects, one per line, with a string `method`, optional `params`, and distinct request IDs. Read the reply and check `ok`. This is raw TCP, not HTTP. Invalid requests, lines over 4 MiB, or excess connections can close the connection; reconnect after an error before further calls. Do not replay an uncertain mutation merely because the connection closed.
+The desktop TCP channel is loopback-only and requires authentication: the listener only opens when `FILMCRAFT_CONTROL_TOKEN` (64 random hex characters, generated fresh per session) is set in the environment, and every raw JSON request must carry the same value as a top-level `token` string; missing or wrong credentials close the connection before any request runs. Keep the token out of arguments, logs and checked-in configs. The CLI / MCP bridge reads the variable automatically. Send UTF-8 JSON objects, one per line, with a string `method`, optional `params`, and distinct request IDs. Read the reply and check `ok`. This is raw TCP, not HTTP. Invalid requests, lines over 4 MiB, or excess connections can close the connection; reconnect after an error before further calls. Do not replay an uncertain mutation merely because the connection closed. Port 9886 is the documented example; avoid 9876, which Blender's MCP add-ons commonly use.
 
 ## Inspect and edit
 
