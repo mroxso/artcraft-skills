@@ -9,11 +9,11 @@ Operate VectorCraft through its structured automation interface, keeping the use
 
 ## References
 
-Read the relevant parts of [references/control-protocol.md](references/control-protocol.md) before constructing desktop calls. This is an unmodified upstream snapshot downloaded on 2026-12-02.
+Read the relevant parts of [references/control-protocol.md](references/control-protocol.md) before constructing desktop calls. This is an unmodified upstream snapshot downloaded on 2026-12-05.
 
 Source: [VectorCraft control protocol](https://raw.githubusercontent.com/storytold/vectorcraft/refs/heads/main/docs/control-protocol.md). The upstream documentation is distributed under the [bundled MIT license](references/LICENSE-MIT).
 
-The reference begins with the method table; search for the particular tool, dialog, or format when needed. Useful terms include `Background Save / Export`, `SVG Options`, `Import PDF`, `gradientStop`, `Effect dialogs`, `Native save options`, and `Modifiers on synthetic input`. Relative links resolve against `https://github.com/storytold/vectorcraft/blob/main/docs/`.
+The reference begins with the method table; search for the particular tool, dialog, or format when needed. Useful terms include `Background Save / Export`, `SVG Options`, `Import PDF`, `gradientStop`, `Effect dialogs`, `Native save options`, `Modifiers on synthetic input`, and `Agents in the open window`. Relative links resolve against `https://github.com/storytold/vectorcraft/blob/main/docs/`.
 
 For MCP tool schemas, headless batch syntax, and engine command examples, consult the [upstream MCP documentation](https://github.com/storytold/vectorcraft/blob/main/docs/mcp.md) when needed. Discover the installed command registry and tool schemas if behavior differs; do not borrow parameters or authentication flags from other ArtCraft applications.
 
@@ -25,7 +25,7 @@ Discover available VectorCraft tools, installed executables, and existing sessio
 - For independent file processing, use `vectorcraft-cli mcp --headless`, or the batch CLI after reading its syntax in the MCP documentation.
 - With no mode flag, `vectorcraft-cli mcp` tries port 7979 and falls back to headless. Pin the mode when the target matters: a headless session does not edit the user's open app window.
 
-A needed desktop session can be started with `vectorcraft --control 7979`; adapt the executable and available port to the environment. Reuse an existing session where possible. The port is loopback-only and has no authentication; enable it only while using it. If the executable or connection is unavailable, report the missing prerequisite. This skill does not install VectorCraft or configure MCP servers.
+A needed desktop session can be started with `vectorcraft --control 7979`; adapt the executable and available port to the environment. Reuse an existing session where possible. The port is loopback-only and has no authentication; enable it only while using it. While the ArtCraft Launcher's *Settings › AI agents* switch names VectorCraft, the window also serves this protocol for agents on its own, without `--control`, confined to the agent folders (Preferences › AI Integrations); `vectorcraft-cli mcp` finds it through `agent-connection.json` and authenticates with a challenge handshake (`auth.challenge`, then `auth {proof}`). If the executable or connection is unavailable, report the missing prerequisite. This skill does not install VectorCraft or configure MCP servers.
 
 ## Desktop transport
 
