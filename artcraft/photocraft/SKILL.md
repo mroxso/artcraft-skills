@@ -9,16 +9,16 @@ Operate PhotoCraft through its structured automation interface. Preserve the use
 
 ## Protocol reference
 
-Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-11-25.
+Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-12-26.
 
 Source: [PhotoCraft control protocol](https://raw.githubusercontent.com/storytold/photocraft/refs/heads/main/docs/control-protocol.md).
 
-Useful sections: **Without `--control`** (the agents switch and Preferences › AI Integrations), **Methods**, **Engine commands**, **Background jobs**, **MCP bridge**, **Headless server**, **Transport limits**, **Preferences**, **Snapping**, **Frame Tool controls**, and **Camera Raw dialog**. Relative links inside the downloaded document refer to upstream documentation; resolve those against `https://github.com/storytold/photocraft/blob/main/docs/` when needed. If installed behavior differs, inspect the installed command registry and consult the source rather than inventing parameters.
+Useful sections: **Without `--control`** (the agents switch and Preferences › AI Integrations), **Methods**, **Engine commands**, **Background jobs**, **MCP bridge**, **MCP error codes**, **Headless server**, **Transport limits**, **Preferences**, **Snapping**, **Frame Tool controls**, **Camera Raw dialog**, and the **Performance report**. Relative links inside the downloaded document refer to upstream documentation; resolve those against `https://github.com/storytold/photocraft/blob/main/docs/` when needed. If installed behavior differs, inspect the installed command registry and consult the source rather than inventing parameters.
 
 ## Select the session
 
 - For a user's open document or visible application, use an existing PhotoCraft MCP bridge or authenticated desktop control session. A headless session has separate documents and cannot edit the user's live window.
-- For unattended processing of files, use headless MCP (`photocraft-cli mcp --headless`) or the persistent JSON-lines server (`photocraft-cli serve`). Plain `photocraft-cli mcp` without `--headless` now bridges to the open desktop window when the person lets agents use the app, and runs headless only otherwise.
+- For unattended processing of files, use headless MCP (`photocraft-cli mcp --headless`, which refuses to start without both `--automation-read-root` and `--automation-write-root`) or the persistent JSON-lines server (`photocraft-cli serve`). Plain `photocraft-cli mcp` without `--headless` bridges to the open desktop window when the person lets agents use the app and both roots contain the agent folders (checked before every call), and runs headless inside the roots otherwise.
 - Discover available PhotoCraft tools and installed executables first. If the required connection or executable is missing, report the concrete prerequisite; creating this skill does not install PhotoCraft or register an MCP server.
 
 When launching a needed desktop session, adapt this example to the actual executable, available port, private token file, and task directories:
@@ -65,6 +65,6 @@ Use batches for known sequences, with stop-on-error enabled unless continuing is
 
 After a timeout, disconnect, or reply-budget error, inspect document/history/job state before retrying a mutation. An operation may already have completed. Stop and report unresolved state if inspection cannot determine whether replay is safe.
 
-Read **Transport limits** for large batches or previews: batches allow at most 256 steps, and headless previews have a 2048-pixel edge limit even for full-size requests. In bridge mode previews capture the app window; headless previews render the document. `doc_select` and `doc_close` are headless-only; `ui_*` tools and `control_call` are bridge-only.
+Read **Transport limits** for large batches or previews: batches allow at most 256 steps, and headless previews have a 2048-pixel edge limit even for full-size requests. In bridge mode previews capture the app window; headless previews render the document. `doc_select` and `doc_close` work in bridge mode too; `ui_*` tools and `control_call` need any desktop connection and are omitted from discovery headlessly (calling one there errors as an unknown tool); `doc_place`, `doc_replace_smart_object`, `doc_import_data_sets`, `doc_export_layers`, and `doc_export_data_sets` are headless-only.
 
 For preferences and Camera Raw, read their protocol sections before editing. Change only settings relevant to the task. Camera Raw analysis can use a bounded proxy; preserve reserved `__cameraRawPsd` metadata when editing imported filter parameters, and verify whether detail refinement finished before assessing full-resolution results.

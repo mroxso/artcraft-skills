@@ -9,11 +9,11 @@ Operate CADCraft through its structured automation interface. Preserve the user'
 
 ## Protocol reference
 
-Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-11-28.
+Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is the downloaded upstream protocol, captured on 2026-12-26.
 
 Source: [CADCraft control protocol](https://raw.githubusercontent.com/storytold/cadcraft/refs/heads/main/docs/control-protocol.md).
 
-Useful sections: the **method table** (top of the document), **Panel docking**, **Command-line replies**, and **Interface language**. Relative links inside the downloaded document (e.g. `localization.md`) refer to upstream documentation; resolve them against `https://github.com/storytold/cadcraft/blob/main/docs/` when needed. The document is short and does not list individual drawing commands: discover them at runtime with `engine.commands` instead of inventing command IDs or parameters.
+Useful sections: the **method table** (top of the document), **The agent server**, **Panel docking**, **Command-line replies**, and **Interface language**. Relative links inside the downloaded document (e.g. `localization.md`) refer to upstream documentation; resolve them against `https://github.com/storytold/cadcraft/blob/main/docs/` when needed. The document is short and does not list individual drawing commands: discover them at runtime with `engine.commands` instead of inventing command IDs or parameters.
 
 ## Locate the executables
 
@@ -36,28 +36,28 @@ Start a desktop session with `--control PORT` (or `CADCRAFT_CONTROL_PORT=PORT`);
 cadcraft-cli mcp --connect 127.0.0.1:PORT
 ```
 
-Reuse a running session when possible and keep TCP on loopback. Every request must carry the session `token` (see the protocol reference); a request without it is refused with `unauthorized`. When the control server starts, the app writes the token to the owner-only file `cadcraft-control-<port>.token` in `$XDG_RUNTIME_DIR` (else `~/.cache`) on Linux and macOS, or `%LOCALAPPDATA%` on Windows, and logs its path at startup. `cadcraft-cli mcp --connect` reads and sends the token automatically; a direct client must read the file and add `"token": "<contents>"` to every line.
+Reuse a running session when possible and keep TCP on loopback. Every request must carry the session `token` (see the protocol reference); a request without it is refused with `unauthorized`, and on the `--control` server the first token-bearing request must arrive within 10 s of connecting or the connection closes. When the control server starts, the app writes the token to the owner-only file `cadcraft-control-<port>.token` in `$XDG_RUNTIME_DIR` (else `~/.cache`) on Linux and macOS, or `%LOCALAPPDATA%` on Windows, and logs its path at startup. `cadcraft-cli mcp --connect` reads and sends the token automatically; a direct client must read the file and add `"token": "<contents>"` to every line.
 
-- The token file is left behind when the app exits, so its presence does not prove a live server. Confirm the port answers (`ping` replies `"pong"`) and re-read the token after every app restart.
+- The token file is left behind when the app exits, so its presence does not prove a live server. Confirm the port answers (`ping` replies `"pong"`) and re-read the token after every app restart. A client can also prove the server holds the token without sending it: the `hello` method takes `{"nonce": "<32–128 hex>"}` and answers an HMAC `proof`; `cadcraft-cli mcp` sends it on every new connection.
 - Until a connection has carried the correct token, request lines are limited to 64 KiB; a longer line gets an error and the connection is closed. Before sending a large request (a long script, a drawing as base64) on a new connection, send a short authenticated one such as `ping` and wait for its reply. `cadcraft-cli mcp --connect` does this itself.
 - Connect with the literal `127.0.0.1:PORT`, not `localhost`: `localhost` may resolve to `::1`, and the bridge then sends no token.
 
-Use `CADCRAFT_CONFIG_DIR` to point the app at a private, isolated profile for automation (an explicitly empty value disables workspace reads and writes). Do not edit the user's `workspace.json` directly.
+Use `CADCRAFT_CONFIG_DIR` to point the app at a private, isolated profile for automation (an explicitly empty value disables workspace reads and writes). Do not edit the user's `workspace-v3.json` directly (an older `workspace.json` is still read, not replaced).
 
 ## Inspect, edit, and verify
 
-Inspect before editing: `drawing.inspect` for counts, extents, layers, styles, blocks, layouts, selection, and undo state; `ui.inspect` for the UI state, active view, and any pending "Save changes?" prompt (`closePrompt`); `cmdline.state` for the current prompt. The app may restore or already hold drawings you did not create.
+Inspect before editing: `drawing.inspect` for counts by type, extents, selection, and undo state — its `layers`, `linetypes`, `textStyles`, `dimStyles`, `blocks` and `layouts` summaries are counts only; pass the matching flag (`{"layers": true}`, …) for a full list, and `{"entities": true}` (default limit 200) for handles and geometry; `ui.inspect` for the UI state, active view, and any pending "Save changes?" prompt (`closePrompt`); `cmdline.state` for the current prompt. The app may restore or already hold drawings you did not create.
 
 Two ways to edit:
 
 - **Command line** — `cmdline.input {text}` behaves exactly like a user typing: it starts commands by name or alias and answers prompts (points `x,y`, relative `@dx,dy`, polar `@d<a`, distances, keywords, empty = Enter). Spaces act as Enter except at text prompts. `cmdline.script {text}` runs a multi-line script; `cmdline.key` sends Enter or Escape. Always return the command line to the idle `Command:` prompt (Escape) before the next unrelated operation.
 - **Engine commands** — `engine.execute {command, params}` runs any command with JSON parameters and never opens a dialog. Look up IDs, parameter docs, and enablement via `engine.commands`.
 
-A refused command-line entry (unknown command, invalid input) still replies `"ok": true`; **always check the `error` field** and `output` of the reply. `app.open` without a string `path` fails with `"missing path"`.
+A refused command-line entry (unknown command, invalid input) still replies `"ok": true`; check the `error` field and `output`, but `error` alone does not prove the line was not taken — a running command may have consumed it and ended all the same, so check `running` and `prompt` before resending, and a late LISP or script refusal can appear only in `output` or `history`, never in `error`. `app.open` without a string `path` fails with `"missing path"`.
 
 Use `ui.menu.invoke` only when interactive menu behavior is intended. `ui.pointer` defaults to world coordinates; `ui.click`, `ui.move`, and `ui.drag` use screen points and reach every widget. `ui.key` only queues key events — poll `ui.inspect` or `ui.elements` for the resulting focus or state before the next action. Use `ui.elements` (exact-match filters on `label`, `role`, `focused`) to find controls instead of guessing coordinates.
 
-Panel layout (`ui.dock`, `ui.dock.reset`, panel IDs `toolSets`, `layers`, `properties`, `externalReferences`; the `canvas` is protected) is invoked through `engine.execute` and does not edit document contents. Change layout, theme, or interface language only when the task requires it.
+Panel layout (`ui.dock`, `ui.dock.reset`, panel IDs `toolSets`, `layers`, `properties`, `externalReferences`, `textStyles`; the `canvas` is protected) is invoked through `engine.execute` and does not edit document contents. Change layout, theme, or interface language only when the task requires it.
 
 Verify visually and structurally: re-run `drawing.inspect` (entities carry handles and geometry) and render with `ui.render` — a headless render that frames the whole drawing by default (`fit: false` keeps the current view, `window` shows just an area), returns `pngBase64`, or pass `path`; `background` picks the canvas colour and `plot_style` applies a plot style table such as `monochrome.ctb`. `ui.screenshot` captures the app window and needs a presented frame.
 
@@ -72,6 +72,6 @@ Verify visually and structurally: re-run `drawing.inspect` (entities carry handl
 The server waits up to 60 s for the app to answer. A timeout reply carries `state`:
 
 - `"not-run"` — the request was cancelled and will never run; resending is safe.
-- `"may-have-run"` — the app had already started it and may still change the drawing (its late result is discarded). **Inspect with `drawing.inspect` before resending any mutation.**
+- `"may-have-run"` — the app had already started it and may still change the drawing (its late result is discarded). A summary `drawing.inspect` cannot settle it: pass `{"entities": true}` and compare the affected handles' geometry with the original positions, paging `engine.execute {"command": "entities", "params": {"offset", "limit"}}` when needed; if you cannot establish that the edit did not run, do not repeat it.
 
 After a disconnect or any other unclear failure, inspect drawing and undo state before retrying. Stop and report unresolved state if inspection cannot determine whether replay is safe.

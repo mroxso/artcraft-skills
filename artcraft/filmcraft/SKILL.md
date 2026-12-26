@@ -9,15 +9,15 @@ Operate FilmCraft through its structured automation interface, using the user's 
 
 ## Protocol reference
 
-Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is an unmodified upstream snapshot downloaded on 2026-12-02.
+Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing calls. This is an unmodified upstream snapshot downloaded on 2026-12-26.
 
 Source: [FilmCraft control protocol](https://raw.githubusercontent.com/storytold/filmcraft/refs/heads/main/docs/control-protocol.md). The upstream MIT license is included in [references/LICENSE-MIT](references/LICENSE-MIT).
 
-Search the reference for **Desktop control channel**, **Selection or explicit targets**, **Moving clips**, **Trim mode**, **Replace With Clip**, **Audio mixing**, **Essential Sound**, **Colour**, **Keyboard shortcuts**, and **MCP** as relevant. Relative links resolve against `https://github.com/storytold/filmcraft/blob/main/docs/`. For MCP argument schemas, CLI persistence, and export progress/cancellation, consult [upstream agent documentation, Part 1](https://github.com/storytold/filmcraft/blob/main/docs/agents.md). For save, recovery, relinking, and proxy commands, consult [project-files.md](https://github.com/storytold/filmcraft/blob/main/docs/project-files.md) when needed. If installed behavior differs, inspect the installed command registry and tool schemas rather than inventing parameters.
+Search the reference for **Desktop control channel**, **Agents in the open window**, **Selection or explicit targets**, **Moving clips**, **Trim mode**, **Replace With Clip**, **Audio mixing**, **Essential Sound**, **Colour**, **Keyboard shortcuts**, and **MCP** as relevant. Relative links resolve against `https://github.com/storytold/filmcraft/blob/main/docs/`. For MCP argument schemas, CLI persistence, and export progress/cancellation, consult [upstream agent documentation, Part 1](https://github.com/storytold/filmcraft/blob/main/docs/agents.md). For save, recovery, relinking, and proxy commands, consult [project-files.md](https://github.com/storytold/filmcraft/blob/main/docs/project-files.md) when needed. If installed behavior differs, inspect the installed command registry and tool schemas rather than inventing parameters.
 
 ## Choose the session
 
-Discover available FilmCraft tools and executables, and reuse an appropriate existing session. A user's open project requires the desktop bridge; a headless session is a separate in-process project and cannot edit the live window. For file-based unattended work, use headless MCP or CLI.
+Discover available FilmCraft tools and executables, and reuse an appropriate existing session. Plain `filmcraft-cli mcp` drives the user's open window when agents may use FilmCraft; a headless session is a separate in-process project and cannot edit the live window. For file-based unattended work, use headless MCP or CLI.
 
 Desktop control and bridge examples (adapt executable paths and port):
 
@@ -33,9 +33,9 @@ Headless MCP:
 filmcraft-cli mcp --project /absolute/path/project.fcproj
 ```
 
-Without `--project` or `--demo`, headless MCP starts with an empty project. UI tools require bridge mode. Creating or using this skill does not install FilmCraft or register an MCP server; report the missing executable or connection if unavailable.
+Without `--project` or `--demo`, headless MCP starts with an empty project. UI tools act on a desktop connection: the open window's agent link (the default when agents may use FilmCraft; `--when-closed` decides what happens while the app is closed), a `--control` bridge, or an in-process headless session. `--bridge 127.0.0.1:9886` to an app started with `--control` still works for now but is deprecated. Creating or using this skill does not install FilmCraft or register an MCP server; report the missing executable or connection if unavailable.
 
-The desktop TCP channel is loopback-only and requires authentication: the listener only opens when `FILMCRAFT_CONTROL_TOKEN` (64 random hex characters, generated fresh per session) is set in the environment, and every raw JSON request must carry the same value as a top-level `token` string; missing or wrong credentials close the connection before any request runs. Keep the token out of arguments, logs and checked-in configs. The CLI / MCP bridge reads the variable automatically. Send UTF-8 JSON objects, one per line, with a string `method`, optional `params`, and distinct request IDs. Read the reply and check `ok`. This is raw TCP, not HTTP. Invalid requests, lines over 4 MiB, or excess connections can close the connection; reconnect after an error before further calls. Do not replay an uncertain mutation merely because the connection closed. Port 9886 is the documented example; avoid 9876, which Blender's MCP add-ons commonly use.
+The desktop TCP channel is loopback-only and requires authentication: the listener only opens when `FILMCRAFT_CONTROL_TOKEN` (64 random hex characters) or a file named by `FILMCRAFT_CONTROL_TOKEN_FILE` is set — without a valid supplied token or file it stays closed and no token is generated. Each connection authenticates once with an `auth {"token": …}` request or the challenge pair before sending ordinary requests; an older client's first ordinary request carrying a top-level `token` now answers `authentication required` and the connection closes. Keep the token out of arguments, logs and checked-in configs. The CLI / MCP bridge reads the variable or file automatically. Send UTF-8 JSON objects, one per line, with a string `method`, optional `params`, and distinct request IDs. Read the reply and check `ok`. This is raw TCP, not HTTP. Request lines are capped at 1 MiB; a refused first frame closes the connection, but after authentication invalid JSON answers an error and the connection keeps serving. Do not replay an uncertain mutation merely because the connection closed. Port 9886 is the documented example; avoid 9876, which Blender's MCP add-ons commonly use.
 
 ## Inspect and edit
 

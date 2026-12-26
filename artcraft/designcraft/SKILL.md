@@ -9,7 +9,7 @@ Operate DesignCraft through its structured automation interfaces, preserving edi
 
 ## References
 
-Read [references/control-protocol.md](references/control-protocol.md) before constructing desktop requests. It is an unmodified upstream snapshot downloaded on 2026-11-28.
+Read [references/control-protocol.md](references/control-protocol.md) before constructing desktop requests. It is an unmodified upstream snapshot downloaded on 2026-12-26.
 
 Source: [DesignCraft control protocol](https://raw.githubusercontent.com/storytold/designcraft/refs/heads/main/docs/control-protocol.md). The documentation is distributed under the [bundled MIT license](references/LICENSE-MIT). Relative links in the snapshot resolve against `https://github.com/storytold/designcraft/blob/main/docs/`.
 
@@ -23,7 +23,7 @@ Discover available DesignCraft tools, executables, and existing sessions first. 
 - For independent file processing, `designcraft-cli mcp` starts an in-process headless engine with an empty Letter document. Open the intended file before editing it. This mode does not change the user's live window.
 - CLI scripts can process files or connect to the running app. Inspect `designcraft-cli --help` and the relevant subcommand before choosing arguments.
 
-Start a needed desktop control session with `designcraft --control <port>` or `DESIGNCRAFT_CONTROL_PORT`; 7979 is an upstream example, not a required port. Reuse existing sessions where possible. The server binds to loopback and has no authentication; enable it only while using it. If the application or connection is unavailable, report the missing prerequisite. This skill does not install DesignCraft or configure MCP servers.
+Start a needed desktop control session with `designcraft --control <port>` or `DESIGNCRAFT_CONTROL_PORT`; 7979 is an upstream example, not a required port. Reuse existing sessions where possible. The `--control` server binds to loopback and has no authentication; enable it only while using it. While agents may use DesignCraft (*Preferences › AI Agents* or the Launcher switch), the window also serves an authenticated agents channel on a port published in `agent-connection.json` (challenge handshake against `agent-control.token`, requests confined to the agent folders), and dialogs then stay inside the main window so `ui.click`, `ui.key` and `ui.screenshot` reach them. If the application or connection is unavailable, report the missing prerequisite. This skill does not install DesignCraft or configure MCP servers.
 
 ## Control transport and discovery
 
