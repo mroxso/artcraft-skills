@@ -9,9 +9,9 @@ Operate EffectCraft through its structured automation interfaces, using the user
 
 ## References
 
-Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing desktop calls. This is an unmodified snapshot downloaded on 2026-12-02 from the [upstream control protocol](https://raw.githubusercontent.com/storytold/effectcraft/refs/heads/main/docs/control-protocol.md). The upstream MIT license is included in [references/LICENSE-MIT](references/LICENSE-MIT).
+Read the relevant sections of [references/control-protocol.md](references/control-protocol.md) before constructing desktop calls. This is an unmodified snapshot downloaded on 2026-12-26 from the [upstream control protocol](https://raw.githubusercontent.com/storytold/effectcraft/refs/heads/main/docs/control-protocol.md). The upstream MIT license is included in [references/LICENSE-MIT](references/LICENSE-MIT).
 
-Search the reference for `Engine`, `UI state`, `Input`, `Locating things`, or `Screenshots`. Relative documentation links resolve against `https://github.com/storytold/effectcraft/blob/main/docs/`.
+Search the reference for `Authentication`, `Agents channel`, `Engine`, `UI state`, `Input`, `Locating things`, or `Screenshots`. Relative documentation links resolve against `https://github.com/storytold/effectcraft/blob/main/docs/`.
 
 For MCP tool schemas, CLI syntax, scripting, tracking, rotoscoping, and export workflows, consult the [upstream agent guide](https://github.com/storytold/effectcraft/blob/main/docs/agents.md) when needed. Discover schemas from the installed application if behavior differs; do not reuse parameters from other ArtCraft applications or assume complete After Effects compatibility.
 
@@ -19,7 +19,7 @@ For MCP tool schemas, CLI syntax, scripting, tracking, rotoscoping, and export w
 
 Discover available EffectCraft tools, installed executables, and existing sessions. Prefer an available MCP connection targeting the intended session.
 
-- For a running desktop project, use its control channel or `effectcraft-cli mcp --bridge 9877`. A needed desktop session can be started with `effectcraft --control 9877` or `EFFECTCRAFT_CONTROL_PORT=9877`; adapt executable paths and port to the environment.
+- For a running desktop project, use its control channel or `effectcraft-cli mcp --bridge 9877` (the bridge reads the token file itself per connection). A needed desktop session can be started with `effectcraft --control 9877` or `EFFECTCRAFT_CONTROL_PORT=9877`; adapt executable paths and port to the environment.
 - For independent work, `effectcraft-cli mcp --project /absolute/path/project.ecproj` opens a headless session; `effectcraft-cli mcp` starts without content, while `--demo` loads demonstration content. Headless rendering defaults to CPU; `--gpu` requests a separate GPU compositor and fails if no adapter is usable.
 - One-shot CLI invocations use separate headless engines and default to the demo project. Supply the intended project or `--empty`, and use `--save` or `--save-as` to persist edits. A CLI call supports `--bridge 9877` when it should act on the live app instead.
 
@@ -35,7 +35,7 @@ The desktop channel is raw TCP on `127.0.0.1`, not HTTP or MCP JSON-RPC. Send UT
 {"id":3,"method":"engine.execute","params":{"command":"command.describe","params":{"command":"comp.new"}}}
 ```
 
-Connections are persistent and replies are ordered. Requests run between UI frames with a 60-second timeout. Invalid request lines, invalid UTF-8, or lines over 4 MiB close the connection; at most 16 connections are served. The port has no authentication, so enable it only while needed. After a timeout or lost mutation reply, inspect state before replaying; stop and report uncertainty if the result cannot be established safely.
+Connections are persistent and replies are ordered. Requests run between UI frames with a 60-second timeout. Invalid request lines, invalid UTF-8, or lines over 4 MiB close the connection; at most 16 connections are served. The port requires authentication: sign in within 10 s of connecting with `auth {"token": …}` — the per-launch 256-bit token the app writes to `control/<port>.token` in its settings folder, or `EFFECTCRAFT_CONTROL_TOKEN` — or the challenge handshake (`auth.challenge {clientNonce}`, then `auth {proof}`); anything else first answers `authentication required` and closes the connection. While agents may use EffectCraft, a separate authenticated agents channel serves agent-folder-confined requests (renders return inline PNG, never a file path). After a timeout or lost mutation reply, inspect state before replaying; stop and report uncertainty if the result cannot be established safely.
 
 Use `engine.commands`, or engine commands `command.list` and `command.describe`, for IDs, schemas, enablement, and disabled reasons. Execute edits with `engine.execute {command, params}`. It runs engine commands without opening dialogs; `ui.menu.invoke {id, params}` behaves like a menu click and may open a dialog when params are empty.
 

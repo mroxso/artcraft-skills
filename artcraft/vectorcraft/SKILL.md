@@ -9,11 +9,11 @@ Operate VectorCraft through its structured automation interface, keeping the use
 
 ## References
 
-Read the relevant parts of [references/control-protocol.md](references/control-protocol.md) before constructing desktop calls. This is an unmodified upstream snapshot downloaded on 2026-12-05.
+Read the relevant parts of [references/control-protocol.md](references/control-protocol.md) before constructing desktop calls. This is an unmodified upstream snapshot downloaded on 2026-12-26.
 
 Source: [VectorCraft control protocol](https://raw.githubusercontent.com/storytold/vectorcraft/refs/heads/main/docs/control-protocol.md). The upstream documentation is distributed under the [bundled MIT license](references/LICENSE-MIT).
 
-The reference begins with the method table; search for the particular tool, dialog, or format when needed. Useful terms include `Background Save / Export`, `SVG Options`, `Import PDF`, `gradientStop`, `Effect dialogs`, `Native save options`, `Modifiers on synthetic input`, and `Agents in the open window`. Relative links resolve against `https://github.com/storytold/vectorcraft/blob/main/docs/`.
+The reference begins with the method table; search for the particular tool, dialog, or format when needed. Useful terms include `AppleScript`, `Background Save / Export`, `SVG Options`, `Import PDF`, `gradientStop`, `Effect dialogs`, `Native save options`, `Modifiers on synthetic input`, `Confining file access`, and `Agents in the open window`. Relative links resolve against `https://github.com/storytold/vectorcraft/blob/main/docs/`.
 
 For MCP tool schemas, headless batch syntax, and engine command examples, consult the [upstream MCP documentation](https://github.com/storytold/vectorcraft/blob/main/docs/mcp.md) when needed. Discover the installed command registry and tool schemas if behavior differs; do not borrow parameters or authentication flags from other ArtCraft applications.
 
@@ -25,7 +25,7 @@ Discover available VectorCraft tools, installed executables, and existing sessio
 - For independent file processing, use `vectorcraft-cli mcp --headless`, or the batch CLI after reading its syntax in the MCP documentation.
 - With no mode flag, `vectorcraft-cli mcp` tries port 7979 and falls back to headless. Pin the mode when the target matters: a headless session does not edit the user's open app window.
 
-A needed desktop session can be started with `vectorcraft --control 7979`; adapt the executable and available port to the environment. Reuse an existing session where possible. The port is loopback-only and has no authentication; enable it only while using it. While the ArtCraft Launcher's *Settings › AI agents* switch names VectorCraft, the window also serves this protocol for agents on its own, without `--control`, confined to the agent folders (Preferences › AI Integrations); `vectorcraft-cli mcp` finds it through `agent-connection.json` and authenticates with a challenge handshake (`auth.challenge`, then `auth {proof}`). If the executable or connection is unavailable, report the missing prerequisite. This skill does not install VectorCraft or configure MCP servers.
+A needed desktop session can be started with `vectorcraft --control 7979`; adapt the executable and available port to the environment. Reuse an existing session where possible. The port is loopback-only and requires authentication: send `auth {"token": …}` with the app's 64-digit hexadecimal control token within 10 s of connecting (a wrong token answers `authentication required` and closes the connection); after authentication each socket read or write has a 30-second timeout. While agents may use VectorCraft — the Preferences › AI Integrations switches *Let AI agents use this window* and *Allow Agent Control* on, or the ArtCraft Launcher's *Settings › AI agents* switch only under the suite `AI-MCP` flag — the window also serves this protocol for agents on its own, without `--control`, confined to the agent folders; `vectorcraft-cli mcp` finds it through `agent-connection.json` and authenticates with a challenge handshake (`auth.challenge`, then `auth {proof}`). On macOS, AppleScript and other Apple-event programs can also drive the open window (`open artwork`, `save`, `close`, `export`, `do script`). If the executable or connection is unavailable, report the missing prerequisite. This skill does not install VectorCraft or configure MCP servers.
 
 ## Desktop transport
 
@@ -39,7 +39,7 @@ The control port is raw TCP, not HTTP or MCP JSON-RPC. Send UTF-8 JSON objects, 
 
 `engine.execute` takes `{command, params}`. Its `command` is an engine command ID discovered from `engine.commands`; it is separate from the transport `method`. For MCP, use `list_commands` and `run_command {command, params}` or the appropriate dedicated tool.
 
-Malformed request lines close the connection; request lines must not exceed 4 MiB. The server supports at most 16 concurrent connections. Reconnect after an error reply. If a mutation times out or loses its reply, inspect document state and history before replaying it; stop and report uncertainty if its outcome cannot be determined safely.
+Malformed request lines close the connection; request lines must not exceed 4 MiB. The server supports at most 16 concurrent connections. Reconnect and authenticate again after an error reply or a socket timeout. If a mutation times out or loses its reply, inspect document state and history before replaying it; stop and report uncertainty if its outcome cannot be determined safely.
 
 ## Inspect and edit
 
